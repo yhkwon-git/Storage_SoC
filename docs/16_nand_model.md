@@ -8,7 +8,7 @@ Step 3-2 turns the NAND model of the testbenches into a device with behavior of 
 - the rules a program must keep, checked;
 - what a reset leaves when it stops an operation.
 
-The model is `dv/tb/nand_model.sv`, used by `tb_nand` and by `tb_soc` (one per channel). No RTL changes in this step: the controllers, their synthesis, timing and CDC results are those of step 3-1 ([15_nand_channel.md](15_nand_channel.md)). Model, testbenches, firmware and scripts are at commit `6b4fc0a`, and every result below was measured there.
+The model is `dv/tb/nand_model.sv`, used by `tb_nand` and by `tb_soc` (one per channel). No RTL changes in this step: the controllers, their synthesis, timing and CDC results are those of step 3-1 ([15_nand_channel.md](15_nand_channel.md)). Model, testbenches, firmware and scripts are at tag `step-3-2`, and every result below was measured there.
 
 ## Defaults
 
@@ -129,16 +129,16 @@ Five tests join the twelve of step 3-1. Each checks what the model does against 
 
 ## Results
 
-`make -C dv nand`, `make -C dv nand-mut`, `make -C dv nand-model-mut` and `make -C dv soc`, at `6b4fc0a`.
+`make -C dv nand`, `make -C dv nand-mut`, `make -C dv nand-model-mut` and `make -C dv soc`, at `step-3-2`.
 
 ### `tb_nand`
 
-- **All runs pass:** 17 directed tests and 10 random seeds, with the assertions bound and none fired; 66 of 66 covergroup bins. RTL coverage of `rtl/nand/` is as at `f67f5d6`: line 99 of 107, branch 93 of 98, expression 173 of 179; toggle 80.8%.
+- **All runs pass:** 17 directed tests and 10 random seeds, with the assertions bound and none fired; 66 of 66 covergroup bins. RTL coverage of `rtl/nand/` is as at `step-3-1`: line 99 of 107, branch 93 of 98, expression 173 of 179; toggle 80.8%.
 - **Busy times drawn in `busy`:** programs 12.5 to 23 µs, erases 50 to 150 µs, reads 4.6 to 5.4 µs. Programs took 12.44 loops on average on the fresh block and 9.31 on the one at its rated endurance.
 - **Wear:** from 4,000 cycles (4/3 of the rated 3,000) the fourth erase failed, at 4,004 cycles.
 - **Stopped operations:** a program stopped 0.399 of the way through had written 0.399 of its 0 bits; an erase stopped 0.222 of the way through had set 0.217 of the 0 bits of a page.
 - **Bit errors:** 1,143 in 32 page reads at a rate of 10⁻³, against 1,105.9 expected; at 2 × 10⁻⁴, 36 in six reads of a fresh block and 423 of a block at its rated endurance, against 414.7 expected. 4,000 page loads at 2 × 10⁻⁴ gave 6.986 errors a page on average with a variance of 7.270, against 6.912 and 6.911 for the binomial.
-- **Random runs:** the same 486,922 bytes programmed and 616,328 read under 2,244,656 interface checks as at `f67f5d6`. The five even seeds read 631 pages with 4,190 bits flipped, and every byte matched the expected data with the logged bits flipped.
+- **Random runs:** the same 486,922 bytes programmed and 616,328 read under 2,244,656 interface checks as at `step-3-1`. The five even seeds read 631 pages with 4,190 bits flipped, and every byte matched the expected data with the logged bits flipped.
 - **Mutation checks:** the RTL's 18 of 18 still caught; the model's 21 of 21.
 
 ### SoC
@@ -154,7 +154,7 @@ Five tests join the twelve of step 3-1. Each checks what the model does against 
 
   - The scan found blocks 7 and 40 on NAND0 and 13 on NAND1, and no others.
   - The firmware counted 274 raw bit errors, the 274 the model flipped in those pages.
-- **Every earlier firmware run is unchanged.** The other 29 runs of `make -C dv soc` (each test alone and with background traffic, and `nvme_rand`) exit after the same number of clocks, with the same host traffic, as at `f67f5d6`, compared line by line; `nand` takes 390,182 clocks, and `nvme_rand` hits 81 of 81 bins.
+- **Every earlier firmware run is unchanged.** The other 29 runs of `make -C dv soc` (each test alone and with background traffic, and `nvme_rand`) exit after the same number of clocks, with the same host traffic, as at `step-3-1`, compared line by line; `nand` takes 390,182 clocks, and `nvme_rand` hits 81 of 81 bins.
 
 ## Found on the way
 

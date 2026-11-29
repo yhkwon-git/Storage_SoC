@@ -1,6 +1,6 @@
 # DMA
 
-Step 1-6 adds a descriptor-based copy engine on crossbar port M2, with its registers in APB slot 4 and its two interrupts on INTC sources 1 and 2. RTL, testbenches, firmware and scripts are at commit `2c90ba1`, and every result below was measured there.
+Step 1-6 adds a descriptor-based copy engine on crossbar port M2, with its registers in APB slot 4 and its two interrupts on INTC sources 1 and 2. RTL, testbenches, firmware and scripts are at tag `step-1-6`, and every result below was measured there.
 
 ## Blocks
 
@@ -178,7 +178,7 @@ The decode checks moved from `0x4000` to `0x4020` and the empty slot `0x5000`. `
 | Whole test | Exit after 385,735 clocks | 639,716 clocks, 99,916 background bursts, 0 errors |
 
 - **Copy rate.** The same 4096-byte copy takes 571 clocks in the SoC and 540 in the block testbench. The difference is the path through the crossbar and the SRAM model; it was not broken down further.
-- **Other tests.** Run alone, every earlier firmware test exits after the same number of clocks as at `3e51bad`. With `+bg` the counts changed, because only M3 now adds traffic:
+- **Other tests.** Run alone, every earlier firmware test exits after the same number of clocks as at `step-1-4b`. With `+bg` the counts changed, because only M3 now adds traffic:
 
 | Test | `+bg` clocks | M3 bursts |
 | --- | --- | --- |

@@ -1,13 +1,13 @@
 # Common blocks
 
-Step 1-2 brings in the blocks this SoC shares with the earlier AXI_PCIe_Subsystem repository (commit `b64e36a`). Two are taken unchanged and one is rewritten. Measurements below were taken with the testbenches at commit `8ce1fac`.
+Step 1-2 brings in the blocks this SoC shares with the earlier AXI_PCIe_Subsystem repository (tag `v1`). Two are taken unchanged and one is rewritten. Measurements below were taken with the testbenches at tag `step-1-2`.
 
 ## What was taken
 
-| Block | File here | Origin in AXI_PCIe_Subsystem `b64e36a` | Change |
+| Block | File here | Origin in AXI_PCIe_Subsystem `v1` | Change |
 | --- | --- | --- | --- |
 | `cdc_sync_2ff` | `rtl/common/cdc_sync_2ff.sv` | `rtl/cdc_async_fifo.sv` | None. The module body is byte-identical; only the file header is new |
-| `axi_channel_reg_slice` | `rtl/axi/axi_channel_reg_slice.sv` | `rtl/axi_register_slice.sv` | None at `8ce1fac`: the module body, monitors included, is byte-identical; only the file header is new. In step 2-1 the payload registers moved out of the reset process, because synthesis made the reset net a data input there ([10_transaction_layer.md](10_transaction_layer.md)) |
+| `axi_channel_reg_slice` | `rtl/axi/axi_channel_reg_slice.sv` | `rtl/axi_register_slice.sv` | None at `step-1-2`: the module body, monitors included, is byte-identical; only the file header is new. In step 2-1 the payload registers moved out of the reset process, because synthesis made the reset net a data input there ([10_transaction_layer.md](10_transaction_layer.md)) |
 | `cdc_async_fifo` | `rtl/common/cdc_async_fifo.sv` | `rtl/cdc_async_fifo.sv` | Rewritten with the same name and ports |
 
 Not taken in this step:
@@ -20,11 +20,11 @@ Not taken in this step:
 
 ## Why the FIFO was rewritten
 
-The `b64e36a` FIFO was built to read a 16-entry memory within an 8 ns read clock at the slow Sky130 corner. Its read side is a tree of 2:1 multiplexers, one level per `rd_clk`, with a tag that has to match the read pointer before `rd_empty` falls. That fits the clock, but each pop has to wait for the new address to pass all `ADDR_W` levels, and every new write pointer flushes the tree.
+The `v1` FIFO was built to read a 16-entry memory within an 8 ns read clock at the slow Sky130 corner. Its read side is a tree of 2:1 multiplexers, one level per `rd_clk`, with a tag that has to match the read pointer before `rd_empty` falls. That fits the clock, but each pop has to wait for the new address to pass all `ADDR_W` levels, and every new write pointer flushes the tree.
 
 The same testbench (`dv/tb/tb_cdc_async_fifo.sv`) ran both FIFOs at six clock pairs, with random traffic (70% push and 70% pop per clock) and full-rate traffic (100% / 100%), 20,000 words per run. The bound is the lower of what the writer offers and what the reader takes, in words per `rd_clk`.
 
-| `wr_clk` / `rd_clk` | Traffic | Bound | This repository: words per `rd_clk` | `b64e36a`: words per `rd_clk` |
+| `wr_clk` / `rd_clk` | Traffic | Bound | This repository: words per `rd_clk` | `v1`: words per `rd_clk` |
 | --- | --- | --- | --- | --- |
 | 10 / 8 ns | random | 0.560 | 0.564 (100.7%) | 0.139 (24.8%) |
 | 10 / 8 ns | full rate | 0.800 | 0.800 (100.0%) | 0.171 (21.4%) |
@@ -40,7 +40,7 @@ The same testbench (`dv/tb/tb_cdc_async_fifo.sv`) ran both FIFOs at six clock pa
 | 10 / 40 ns | full rate | 1.000 | 1.000 (100.0%) | 0.125 (12.5%) |
 
 - **Data integrity.** Both FIFOs returned every word in order in all 12 runs: 0 data errors, and never more than 16 words held.
-- **`b64e36a` throughput.** It moved one word per 5.5 to 8.7 read clocks (0.115 to 0.182 words per `rd_clk`), so it sat full (16 of 16) in every run. Random runs can land slightly above 100% because the bound uses the expected rates, not the drawn ones.
+- **`v1` throughput.** It moved one word per 5.5 to 8.7 read clocks (0.115 to 0.182 words per `rd_clk`), so it sat full (16 of 16) in every run. Random runs can land slightly above 100% because the bound uses the expected rates, not the drawn ones.
 - **Clocks here.** Storage_SoC's crossings run at 16 to 20 ns. A 16:1 read multiplexer fits there, so the new FIFO uses one and keeps a word per clock. The STA in step 1-9 confirms the fit at the slow corner.
 
 ## The FIFO in this repository
@@ -62,7 +62,7 @@ Timing constraints for step 1-9 (the intended bound is the smaller of the two cl
 
 ## Register slice
 
-`dv/tb/tb_axi_channel_reg_slice.sv` at commit `8ce1fac`:
+`dv/tb/tb_axi_channel_reg_slice.sv` at tag `step-1-2`:
 
 | Check | Result |
 | --- | --- |
@@ -79,10 +79,10 @@ make -C dv            # lint, FIFO at six clock pairs, register slice
 make -C dv fifo       # FIFO only; MIN_EFF sets the full-rate threshold (default 95%)
 ```
 
-To measure the `b64e36a` FIFO with the same testbench:
+To measure the `v1` FIFO with the same testbench:
 
 ```bash
 git clone https://github.com/yhkwon-git/AXI_PCIe_Subsystem /tmp/aps
-git -C /tmp/aps checkout b64e36a
+git -C /tmp/aps checkout v1
 FIFO_SRC=/tmp/aps/rtl/cdc_async_fifo.sv MIN_EFF=0 bash dv/run_fifo.sh
 ```

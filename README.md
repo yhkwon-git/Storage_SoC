@@ -16,7 +16,7 @@ PCIe 계열 Serial Host Link 위에 NVMe 방식 Front-end를 갖춘 소형 스�
 | 레지스터 생성 | PeakRDL 1.5.0: 단일 소스에서 Register RTL, C Header, UVM Register Model, 레지스터 문서 생성 |
 | 구현 도구 | sv2v 0.0.13, Yosys 0.52, OpenSTA 3.1.0, lambdapdk v0.2.9의 Sky130 HD(ss/tt/ff corner) |
 
-이 저장소의 모든 수치에는 측정 시점의 commit을 함께 표기하며, 해당 수치를 산출한 스크립트도 저장소에 포함되어 있다.
+이 저장소의 모든 수치에는 측정 시점의 git 태그(`step-2-1` 등)를 함께 표기하며, 해당 수치를 산출한 스크립트도 저장소에 포함되어 있다.
 
 ## 아키텍처: 목표 구성
 
@@ -87,7 +87,7 @@ flowchart LR
 | GitHub Actions | `verilator/verilator:v5.052` 이미지 | Push마다 Verilator 검사 실행 |
 | PeakRDL | 1.5.0(`flow/rdl/requirements.txt`) | 레지스터 파일 생성. `make -C dv rdl-check`로 커밋된 파일과 소스의 일치 여부 확인 |
 
-Phase 0 확인 결과(2026-11-21, commit ce2671d):
+Phase 0 확인 결과(2026-11-21, tag phase-0):
 
 - xsim 2019.2에서 `randomize()`와 Covergroup을 사용하는 UVM 1.2 Sequence-to-Driver 테스트가 정상 동작한다: 50 item, Coverage 100.0, UVM_ERROR 0.
 - Verilator 5.052는 Cross를 포함한 14개 Covergroup Bin 전체를 Hit Count와 함께 `coverage.dat`에 기록한다. 단일 Coverpoint에 대한 `get_coverage()`는 컴파일되지 않고 Covergroup 합계는 실행 중 0.0으로 읽히므로, Verilator Coverage 수치는 `coverage.dat` 기준으로 산출한다.
@@ -95,14 +95,14 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 
 ## 단계별 결과
 
-### 1-2 공통 블록 (commit 8ce1fac)
+### 1-2 공통 블록 (tag step-1-2)
 
 상세: [docs/02_common_blocks.md](docs/02_common_blocks.md)
 
 - **Dual-clock FIFO.** 4:1부터 1:4까지 6개 Clock 비율에서 각각 Random 및 Full-rate 트래픽으로 12회 실행했으며, 실행당 20,000 word를 전송했다. 데이터 오류 0, 처리량은 이론 상한의 97.9~101.0%이다. 교체 전 FIFO는 동일 Clock 비율에서 상한의 12.5~24.8%(4:1 비율만 50~68%)에 그쳤다.
 - **Register Slice.** Random beat 5,000개가 순서대로 전달된다. VALID와 READY가 1로 유지되면 클록당 1 beat, Latency 1클록이다. 다운스트림이 k클록 Stall되면 업스트림도 정확히 k클록 동안 Back-pressure를 받는다(k = 1~6).
 
-### 1-3 AXI4 Crossbar (commit 76fd272)
+### 1-3 AXI4 Crossbar (tag step-1-3)
 
 상세: [docs/03_axi_crossbar.md](docs/03_axi_crossbar.md)
 
@@ -118,7 +118,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **RTL Coverage.** Line 31/32(도달 불가능한 `default` 1개), Branch 72/72, Toggle 70.6%. 미검출 Toggle은 대부분 구성(Configuration)에 의해 고정된 비트이다.
 - **Mutation Check.** 의도적으로 삽입한 버그 7/7 검출: ID 규칙, Outstanding 한도, R Lock, AW Grant 유지, W 순서, Path Table, B Routing.
 
-### 1-4 CPU Subsystem (commit 3e51bad)
+### 1-4 CPU Subsystem (tag step-1-4b)
 
 상세: [docs/04_cpu_subsystem.md](docs/04_cpu_subsystem.md)
 
@@ -133,7 +133,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **APB Bridge.** M3의 64-bit 검사로 CPU가 사용하지 않는 경로를 확인한다: 2-word beat, Strobe가 적용된 word, beat 내 PSLVERR, 빈 Slot, Burst.
 - **Lint.** soc_top은 `-Wall` Clean이며, Vendor 파일은 Waiver로 처리했다.
 
-### 1-5 CSR (commit 888d3e5)
+### 1-5 CSR (tag step-1-5)
 
 상세: [docs/05_csr.md](docs/05_csr.md)
 
@@ -146,9 +146,9 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
   Wrapper는 기존 포트를 유지하면서 Counting, Claim, Event 로직을 추가한다.
 - **동작 동일성.** 수작업 블록과 동일한 Map과 APB Timing을 유지하여 모든 SoC Clock 수가 변하지 않았으며, Firmware Image도 Byte 단위로 동일하다.
 - **xsim UVM Register Test.** 생성된 모델에 대해 UVM Reset Sequence(레지스터 12개), Bit Bash(레지스터 10개), 동작 · Decode 검사 33건을 수행했다: APB 전송 1,191건에서 실패 0, UVM_ERROR 0.
-- **Mutation Check.** 의도적으로 삽입한 버그 4/4 검출(commit 7bbaca7): Reset 값, Stuck Bit, Claim 순서, Decode Error 누락.
+- **Mutation Check.** 의도적으로 삽입한 버그 4/4 검출(tag step-1-5b): Reset 값, Stuck Bit, Claim 순서, Decode Error 누락.
 
-### 1-6 DMA (commit 2c90ba1)
+### 1-6 DMA (tag step-1-6)
 
 상세: [docs/06_dma.md](docs/06_dma.md)
 
@@ -170,7 +170,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **처리량.** Stall이 없는 메모리에서 64 KiB 복사 시 클록당 7.97 byte(Bus 대역폭의 99.6%)이다. SoC에서 SRAM → SRAM 4096 B 복사는 571 클록이 소요된다(`dma` Firmware 테스트).
 - **SoC.** `dma` Firmware 테스트는 SRAM과 두 NAND Page Buffer를 거쳐 복사하고, DONE Interrupt 기반으로 Unaligned 조각을 Scatter하며, M2에 경로가 없는 주소에 대해서는 DECERR와 함께 ERR Interrupt를 받는다. 단독 실행 시 기존 테스트의 Clock 수는 그대로 유지된다.
 
-### 1-7 Clock · Reset · Power (commit ca320d4)
+### 1-7 Clock · Reset · Power (tag step-1-7)
 
 상세: [docs/07_clock_reset_power.md](docs/07_clock_reset_power.md)
 
@@ -187,7 +187,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **CPU Clock Gate.** `ibex_top`과 같은 방식으로 WFI 중 Ibex Clock을 Gating한다. Gate를 켜도 기존 Firmware 테스트는 모두 동일한 Clock 수에서 종료되며, 2000-tick WFI에서 1,967 클록을 절감한다.
 - **Firmware.** `power`는 Interrupt가 발생하는 상황에서 PD_HOST를 Power Cycle하며 Retention 상태를 확인하고, `reset`은 두 번의 Boot에 걸쳐 DMA Soft Reset, Clock Gate, Chip Reset을 확인한다.
 
-### 1-8 Firmware (commit fbe4b8a)
+### 1-8 Firmware (tag step-1-8)
 
 상세: [docs/08_firmware.md](docs/08_firmware.md)
 
@@ -195,7 +195,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **soc_app.** 3.5 KiB 코드로 Phase 1 흐름 전체를 실행한다: Boot, 16 KiB Memory Check, NAND0 Page Buffer를 거치는 DMA 복사와 CRC 검증, CPU · DMA 동시 동작, Retention 상태를 확인하는 PD_HOST Power Cycle. 단독 실행과 Background 트래픽 상황 모두에서 통과한다.
 - **CPU · DMA 동시 동작.** 8 KiB 복사가 4 KiB CRC 계산 도중에 완료되며, 이로 인한 CRC의 Clock 수 증가는 1.5%이다.
 
-### 1-9 합성 · 타이밍 · CDC (commit 7a0d727)
+### 1-9 합성 · 타이밍 · CDC (tag step-1-9)
 
 상세: [docs/09_timing.md](docs/09_timing.md)
 
@@ -206,7 +206,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
   - ss_n40C_1v40에서는 Setup이 49 ns 부족하여 `clk_sys`는 약 14.5 MHz 수준이다. Critical Path는 CPU에서 Crossbar Arbitration을 거쳐 DMA로 이어지며, Master 측에 Register Slice를 삽입하면 분할할 수 있다.
 - **CDC 검사.** 스크립트로 Netlist의 모든 Crossing을 추적한다. 모든 Crossing은 Synchronizer(26 bit), Handshake 레지스터(80), FIFO Word(400), PMU 제어(560) 중 하나이다. 실제 버그 1건을 발견했다: Counter를 Decode한 Idle Flag가 Synchronizer에 직접 입력되어 Glitch가 발생할 수 있었으며, 현재는 Flop 출력으로 수정했다.
 
-### 2-1 Transaction Layer (commit 4a8e515)
+### 2-1 Transaction Layer (tag step-2-1)
 
 상세: [docs/10_transaction_layer.md](docs/10_transaction_layer.md)
 
@@ -218,7 +218,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **합성 및 타이밍.** tt에서 모든 Clock을 만족한다. Standard Cell 면적 1.32 mm² 중 Transaction Layer가 61%를 차지하며, 대부분은 Flop으로 구현한 64-beat Buffer 3개이다. CDC 검사 PASS.
 - **개발 중 발견한 이슈.** Zero-length Read의 Lower Address, VALID 유지 중 변경되던 Arbiter 선택, Power-up 직후 FIFO가 아직 Reset 상태일 때 유실되던 첫 TLP, Synchronizer 앞단의 로직, 그리고 Data 레지스터로 인해 Reset Net이 Data 입력으로 바뀐 외부 Register Slice(수정 전 tt에서 −131 ns).
 
-### 2-2 NVMe Register · Queue (commit 883242d, d3a786e)
+### 2-2 NVMe Register · Queue (tag step-2-2, step-2-2b)
 
 상세: [docs/11_nvme_queues.md](docs/11_nvme_queues.md)
 
@@ -229,7 +229,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **합성 및 타이밍.** Controller는 Standard Cell 면적의 3.6%이다. tt에서 모든 Clock을 만족하며, CDC 검사는 새 Crossing 없이 PASS.
 - **개발 중 발견한 이슈.** 범위 검사에서 16을 0으로 잘라 비교하던 16-slot APB Bridge(Lint로 발견), 그리고 2-1 이후 Build 실패를 검출로 집계하던 Power Mutation Check.
 
-### 2-3 NVMe 데이터 전송 · Completion (commit 569ad05)
+### 2-3 NVMe 데이터 전송 · Completion (tag step-2-3)
 
 상세: [docs/12_nvme_data.md](docs/12_nvme_data.md)
 
@@ -239,7 +239,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **SoC.** Firmware 테스트가 모든 명령을 Completion까지 처리한다. Admin 명령 2개 이후 SRAM의 16-block Namespace에 대해 PRP List를 사용하는 Write와 Read를 수행하고, Host가 Read-back하여 확인하며, 해당하는 경우 오류 Status를 반환한다.
 - **개발 중 발견한 이슈.** 한 클록 늦은 Tail 갱신으로 다음 Entry가 아직 읽지 않은 Entry를 덮어쓸 수 있던 문제(설계 리뷰에서 발견), Queue의 순환(Lap)을 구분하지 못하던 Testbench 검사, Verilator가 Module Task를 호출부마다 복사하여 15분까지 늘어났던 Testbench Build 시간(현재 4분).
 
-### 2-4 NVMe Firmware (commit 491d727)
+### 2-4 NVMe Firmware (tag step-2-4)
 
 상세: [docs/13_nvme_firmware.md](docs/13_nvme_firmware.md)
 
@@ -260,7 +260,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
   - 4 KiB Read는 명령마다 Fetch, 데이터, Completion Entry를 순차적으로 처리하는 Transaction Layer의 단일 Bus Master가 Bottleneck이다(약 800 클록).
 - **개발 중 발견한 이슈.** Shutdown을 먼저 확인하면서 집계되지 않던 Controller Reset, 그리고 모든 Application에 Link되던 Driver.
 
-### 2-5 NVMe Host Driver 모델 및 검증 (commit c5e2b96)
+### 2-5 NVMe Host Driver 모델 및 검증 (tag step-2-5)
 
 상세: [docs/14_nvme_host_verification.md](docs/14_nvme_host_verification.md)
 
@@ -276,7 +276,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
   - Reset이 Slot을 해제한 뒤 한 클록 늦게 비워지던 Command FIFO. 해당 클록에 CMD가 Stale 명령을 새 Epoch로 제공하던 문제를 Slot Assertion이 발견했다.
 - **합성 및 타이밍.** NVMe Controller는 Standard Cell 면적의 10.3%이다. tt에서 모든 Clock을 만족하며, CDC 검사는 새 Crossing 없이 PASS.
 
-### 3-1 NAND Channel Controller (commit f67f5d6)
+### 3-1 NAND Channel Controller (tag step-3-1)
 
 상세: [docs/15_nand_channel.md](docs/15_nand_channel.md)
 
@@ -291,7 +291,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
 - **합성 및 타이밍.** Channel은 Standard Cell 면적의 10.3%이다. `clk_nand`는 ss를 포함한 모든 Corner에서 50 MHz를 만족하며, CDC 검사 PASS.
 - **개발 중 발견한 이슈.** CDC 검사로 Synchronizer 앞단의 Inverter를 발견했다. Mutation Check로 Testbench의 Blind Spot 두 가지를 발견했다: Program과 Read가 같은 잘못된 Page로 향해 드러나지 않던 0 고정 주소 Byte, 그리고 너무 이른 시점의 R/B# 확인이다. 현재 Testbench는 모델의 Array를 직접 확인하며, 모델의 R/B#는 100 ns 후에 Low로 전환된다.
 
-### 3-2 NAND 모델 (commit 6b4fc0a)
+### 3-2 NAND 모델 (tag step-3-2)
 
 상세: [docs/16_nand_model.md](docs/16_nand_model.md)
 
@@ -309,7 +309,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
   - 신품 Block과 마모된 Block의 Busy 시간을 측정한다: Erase는 50 µs와 150 µs이며, Program은 마모된 Block에서 더 빠르다.
   - Raw Bit Error를 집계한다: 신품 4 Page에서 20개, 마모된 4 Page에서 254개이며, 합계 274개가 모델이 반전한 Bit와 일치한다.
 
-### 3-3 BCH 오류 정정 (commit 2c9bc8b)
+### 3-3 BCH 오류 정정 (tag step-3-3)
 
 상세: [docs/17_bch.md](docs/17_bch.md)
 
@@ -328,7 +328,7 @@ Phase 0 확인 결과(2026-11-21, commit ce2671d):
   기존 Firmware 실행은 모두 이전과 동일한 Clock 수에서 종료된다.
 - **합성 및 타이밍.** BCH는 두 Channel 합계 Standard Cell 면적의 9.9%이다. tt와 ff에서 12 ns 이상의 여유로 50 MHz를 만족한다. ss에서는 이번 단계에서 변경하지 않은 Sequencer의 `clk_nand` 경로가 0.311 ns 부족하며, 해당 Corner의 나머지 항목과 함께 5-1 단계에서 다룬다. CDC 검사는 새 Crossing 없이 PASS.
 
-### 3-4 NVMe on NAND (commit a4d455b)
+### 3-4 NVMe on NAND (tag step-3-4)
 
 상세: [docs/18_nvme_nand.md](docs/18_nvme_nand.md)
 
@@ -414,7 +414,7 @@ rtl/vendor/ibex/     Ibex v2.1.0, 원본 그대로 반입(VENDOR.md)
 | 문서 | 내용 |
 | --- | --- |
 | [docs/01_soc_architecture.md](docs/01_soc_architecture.md) | Clock Domain과 Crossing, Reset, Isolation · Retention · Sequence를 포함한 Power Domain, AXI4 규칙, Address · Interrupt Map, Boot, 타이밍 목표, Phase 1 검증 계획 |
-| [docs/02_common_blocks.md](docs/02_common_blocks.md) | AXI_PCIe_Subsystem `b64e36a`에서 가져온 블록, Dual-clock FIFO를 재설계한 이유, FIFO 및 Register Slice 측정 결과 |
+| [docs/02_common_blocks.md](docs/02_common_blocks.md) | AXI_PCIe_Subsystem `v1`에서 가져온 블록, Dual-clock FIFO를 재설계한 이유, FIFO 및 Register Slice 측정 결과 |
 | [docs/03_axi_crossbar.md](docs/03_axi_crossbar.md) | Crossbar 구조와 설계 결정(Same-ID 규칙, Default Slave, W Routing, R Lock), 검증 환경, Directed · Random · Coverage · Mutation 결과 |
 | [docs/04_cpu_subsystem.md](docs/04_cpu_subsystem.md) | Ibex 선정과 구성, Memory Port Adapter의 Ordering 규칙, 메모리, APB Bridge와 레지스터, Firmware, SoC 테스트 결과, CPI, Bring-up 중 발견 사항 |
 | [docs/05_csr.md](docs/05_csr.md) | SystemRDL 소스와 4가지 출력물, Generator 옵션, 레지스터 주변 로직, Firmware Header 활용, UVM Register Test, Mutation Check, 발견 사항 |

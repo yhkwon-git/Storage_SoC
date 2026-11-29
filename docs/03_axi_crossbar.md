@@ -1,6 +1,6 @@
 # AXI4 crossbar
 
-Step 1-3. `rtl/axi/axi_xbar.sv` connects the four masters of the SoC to its five slaves under the rules of section 5 of the architecture document. RTL and testbench are at commit `76fd272`, and every result below was measured there.
+Step 1-3. `rtl/axi/axi_xbar.sv` connects the four masters of the SoC to its five slaves under the rules of section 5 of the architecture document. RTL and testbench are at tag `step-1-3`, and every result below was measured there.
 
 ## Blocks
 

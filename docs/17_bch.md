@@ -1,6 +1,6 @@
 # BCH error correction
 
-Step 3-3 adds error correction to the NAND channels: a BCH encoder on the program path and a decoder on the read path, between the page buffer and the bus, both in `clk_sys`. Firmware asks for it per command. A Python reference model, `flow/bch/bch.py`, defines the code. It generates the RTL's constants and the test vectors the RTL must match bit for bit. RTL, testbenches, firmware and scripts are at commit `2c9bc8b`, and every result below was measured there.
+Step 3-3 adds error correction to the NAND channels: a BCH encoder on the program path and a decoder on the read path, between the page buffer and the bus, both in `clk_sys`. Firmware asks for it per command. A Python reference model, `flow/bch/bch.py`, defines the code. It generates the RTL's constants and the test vectors the RTL must match bit for bit. RTL, testbenches, firmware and scripts are at tag `step-3-3`, and every result below was measured there.
 
 ## The code
 
@@ -126,7 +126,7 @@ The testbench parses what the firmware prints: the bits it saw corrected must be
 
 ## Results
 
-`make -C dv bch`, `make -C dv bch-mut`, `make -C dv nand`, `make -C dv nand-mut`, `make -C dv soc`, `make -C dv ral`, `make -C dv ral-mut` and `make -C flow`, all at `2c9bc8b`.
+`make -C dv bch`, `make -C dv bch-mut`, `make -C dv nand`, `make -C dv nand-mut`, `make -C dv soc`, `make -C dv ral`, `make -C dv ral-mut` and `make -C flow`, all at `step-3-3`.
 
 ### `tb_bch`
 
@@ -144,7 +144,7 @@ The testbench parses what the firmware prints: the bits it saw corrected must be
 - **ECC tests:**
   - `eccerr` corrected 354 bits and found 4 codewords past correcting: the one with 9 errors and three at the random rate, each as the flip log says;
   - `eccrand` ran 20 programs and 37 reads at rates up to 2 × 10⁻³, where a codeword takes 8.5 errors on average: 710 bits corrected, 38 codewords past correcting.
-- **Random runs:** the same totals as at `6b4fc0a`: 486,922 bytes programmed and 616,328 read under 2,244,656 interface checks, 4,190 bits flipped in the 631 page reads of the even seeds.
+- **Random runs:** the same totals as at `step-3-2`: 486,922 bytes programmed and 616,328 read under 2,244,656 interface checks, 4,190 bits flipped in the 631 page reads of the even seeds.
 - **Mutation check:** 28 of 28 planted bugs caught, the 10 in the ECC path by `ecc` and `eccerr`.
 
 ### SoC
@@ -154,7 +154,7 @@ The testbench parses what the firmware prints: the bits it saw corrected must be
   - the erased page read as FFh, every codeword erased;
   - the page of the worn block was past correcting in all 8 codewords, as the model's flips make it (code 4);
   - a page read took 8,750 clocks without ECC and 9,432 with it: 682 more, the decode of the last codeword.
-- **Every earlier firmware run is unchanged.** The other 31 runs of `make -C dv soc` exit after the same number of clocks, with the same host traffic, as at `6b4fc0a`, compared line by line. `nand` and `nand_char` were rebuilt, since the completion code is 3 bits wide now, and take the same clocks. `nvme_rand` hits 81 of 81 bins.
+- **Every earlier firmware run is unchanged.** The other 31 runs of `make -C dv soc` exit after the same number of clocks, with the same host traffic, as at `step-3-2`, compared line by line. `nand` and `nand_char` were rebuilt, since the completion code is 3 bits wide now, and take the same clocks. `nvme_rand` hits 81 of 81 bins.
 
 ### Register tests (xsim)
 
@@ -165,13 +165,13 @@ The testbench parses what the firmware prints: the bits it saw corrected must be
 
 `make -C flow`, pre-layout as in [09_timing.md](09_timing.md).
 
-**Area.** 157,751 cells and 1,937,484 µm² of standard cells, SRAM macros not counted: 252,477 µm² (15.0%) more than at `f67f5d6`.
+**Area.** 157,751 cells and 1,937,484 µm² of standard cells, SRAM macros not counted: 252,477 µm² (15.0%) more than at `step-3-1`.
 
 | Block | Area (µm²) | Share |
 | --- | ---: | ---: |
 | NAND0 BCH: Chien search 27,829, Berlekamp-Massey 23,732, syndromes and decoder control 38,549, encoder 5,881 | 95,991 | 5.0% |
 | NAND1 BCH: the same | 96,756 | 5.0% |
-| NAND0 registers, queues, data mover, crossings (74,585 at `f67f5d6`) | 99,686 | 5.1% |
+| NAND0 registers, queues, data mover, crossings (74,585 at `step-3-1`) | 99,686 | 5.1% |
 | NAND1 registers, queues, data mover, crossings (73,780) | 99,215 | 5.1% |
 | NAND channels in all, sequencers, page buffer ports and reset synchronizers included | 420,555 | 21.7% |
 
@@ -185,7 +185,7 @@ The netlist is flat, and a flop that drives an output takes its parent's name, s
 | `ff_100C_1v95` | +8.727 ns | −0.022 ns (TNS −0.201, SRAM input pins) | +15.218 ns | +18.926 ns | +13.403 ns |
 | `ss_n40C_1v40` | −44.809 ns (CPU) | +1.040 ns | −13.799 ns | +14.640 ns | −0.311 ns |
 
-The BCH paths meet 50 MHz at tt and ff with 12 ns or more to spare; at ss the decoder misses by 13.8 ns. `clk_nand` now misses ss by 0.311 ns, where it met with +0.326 ns at `f67f5d6`: the worst path is in the sequencer, from its byte counter through the test for 0 to the next state, RTL this step did not change; synthesis of the larger flat design mapped it differently. Both are left to step 5-1 with the rest of the ss corner.
+The BCH paths meet 50 MHz at tt and ff with 12 ns or more to spare; at ss the decoder misses by 13.8 ns. `clk_nand` now misses ss by 0.311 ns, where it met with +0.326 ns at `step-3-1`: the worst path is in the sequencer, from its byte counter through the test for 0 to the next state, RTL this step did not change; synthesis of the larger flat design mapped it differently. Both are left to step 5-1 with the rest of the ss corner.
 
 **CDC check.** 41,281 flops, 32 latches and 4 SRAM macros; crossings: 119 synchronizer bits, 80 handshake registers, 11,035 FIFO words and 2,725 PMU controls; PASS. The BCH path is all in `clk_sys` and adds no crossing. The FIFO count is that of flop inputs reached by FIFO words from the other domain, and grew with the `clk_sys` flops that now depend on them: the decoder's syndromes on the read bytes, the ECC counters on the completion code.
 

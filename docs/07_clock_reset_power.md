@@ -6,7 +6,7 @@ Step 1-7 builds the clock, reset and power structure of docs/01, sections 2 to 4
 - isolation and retention for PD_HOST, described in UPF;
 - a clock gate on the CPU.
 
-PD_HOST's real contents (PHY, link layer) come in phase 2. Until then, a placeholder in PD_HOST carries the kinds of state they will have. RTL, testbenches, firmware and scripts are at commit `ca320d4`, and every result below was measured there.
+PD_HOST's real contents (PHY, link layer) come in phase 2. Until then, a placeholder in PD_HOST carries the kinds of state they will have. RTL, testbenches, firmware and scripts are at tag `step-1-7`, and every result below was measured there.
 
 ## Structure
 
@@ -109,7 +109,7 @@ The PMU's outputs (resets, isolation, save, restore, PLL enable, switch) are all
   - the UPF isolates exactly those ports with the same clamp values;
   - the UPF retains exactly the placeholder's `ret_reg` instances.
 
-  At `ca320d4` it reports 4 isolated outputs and 2 retention registers in agreement, and it fails when one port is removed from the UPF.
+  At `step-1-7` it reports 4 isolated outputs and 2 retention registers in agreement, and it fails when one port is removed from the UPF.
 
 **Differences from docs/01.**
 - **FIFO placement.** The two FIFOs sit whole in PD_CORE, with their `pclk` halves held in reset while PD_HOST is off. docs/01 splits the transaction bridge across the boundary; phase 2 may move the FIFO halves.
@@ -196,7 +196,7 @@ The UVM register test (`make -C dv ral`) now takes its reset from `soc_pwr`. PMU
 
 **Why the counts are unchanged.** The gate removes clocks only while the core waits in WFI, and it wakes in the same cycle an interrupt arrives. So an unchanged count shows the gate does not change timing.
 
-**`+bg` counts.** With `+bg` the clock counts differ slightly from `2c90ba1` because the background traffic now starts at a different time after the longer reset sequence, for example `memtest` 786,420 instead of 783,437.
+**`+bg` counts.** With `+bg` the clock counts differ slightly from `step-1-6` because the background traffic now starts at a different time after the longer reset sequence, for example `memtest` 786,420 instead of 783,437.
 
 ## Findings
 

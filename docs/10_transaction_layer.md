@@ -1,10 +1,10 @@
 # Transaction layer
 
-Step 2-1 builds the host interface's transaction layer, in both directions: the host reads and writes SoC memory through two BARs, and the SoC moves data to and from host memory as a bus master. Configuration space with an MSI-X capability, completions, error handling and the link hold for PD_HOST's power-down come with it. It runs against a TLP-level host model (a root complex with host memory); the data link layer and the PHY follow in steps 2-6 to 2-9. RTL, testbenches, firmware and scripts are at commit `4a8e515`, and every result below was measured there.
+Step 2-1 builds the host interface's transaction layer, in both directions: the host reads and writes SoC memory through two BARs, and the SoC moves data to and from host memory as a bus master. Configuration space with an MSI-X capability, completions, error handling and the link hold for PD_HOST's power-down come with it. It runs against a TLP-level host model (a root complex with host memory); the data link layer and the PHY follow in steps 2-6 to 2-9. RTL, testbenches, firmware and scripts are at tag `step-2-1`, and every result below was measured there.
 
 The structure follows the PCI Express Base Specification's transaction layer as far as this document says. Compliance is not claimed.
 
-> **Changed in step 2-2** ([11_nvme_queues.md](11_nvme_queues.md)): BAR0 `0x0000`–`0x1FFF` no longer goes to AXI. It is a register port inside the transaction layer that the NVMe controller's registers sit on, with writes and reads of up to 2 DWs like the MSI-X table, and HOST BAR0_WIN is gone. The bus master takes requests from the NVMe controller too, alternating with HOST-register transfers when both wait; a START that finds the bus master on an NVMe fetch waits for it, with BM_STATUS.BUSY set and BM_CYCLES counting. The rest of this document describes step 2-1 as measured at `4a8e515`, with one correction: its power mutation result below (11 of 11) did not count, because every mutant failed to build and the script took that as a catch ([11_nvme_queues.md](11_nvme_queues.md), Findings; fixed and rerun there).
+> **Changed in step 2-2** ([11_nvme_queues.md](11_nvme_queues.md)): BAR0 `0x0000`–`0x1FFF` no longer goes to AXI. It is a register port inside the transaction layer that the NVMe controller's registers sit on, with writes and reads of up to 2 DWs like the MSI-X table, and HOST BAR0_WIN is gone. The bus master takes requests from the NVMe controller too, alternating with HOST-register transfers when both wait; a START that finds the bus master on an NVMe fetch waits for it, with BM_STATUS.BUSY set and BM_CYCLES counting. The rest of this document describes step 2-1 as measured at `step-2-1`, with one correction: its power mutation result below (11 of 11) did not count, because every mutant failed to build and the script took that as a catch ([11_nvme_queues.md](11_nvme_queues.md), Findings; fixed and rerun there).
 
 ## Blocks
 
@@ -122,7 +122,7 @@ HOST registers (`0x4000_5000`, every field in [regs/soc_apb.md](regs/soc_apb.md)
 - **Completions in arrival order.** All non-posted requests (memory, configuration, UR and CA) queue one completion job each, so completions leave in request order. Reordering across requests would be allowed, but in-order is simpler and the host model accepts it.
 - **Bus master.** One request at a time, up to 1 MiB. Reads are cut at Max_Read_Request_Size and at 4 KiB on both the host and the local side, with 16 tags; a completion is checked against its tag and written to its offset, so completions of different tags may come in any order. Writes are cut at Max_Payload_Size and 4 KiB on both sides, and a chunk is sent only once all of its data is buffered, so its TLP has no gap. A tag that times out stays out of use for one more timeout period, and a completion that arrives for it then is dropped as unexpected.
 - **MSI-X in the transaction layer.** The table is inside the transaction layer, not behind the APB bridge, so a message is built without a bus access. A message goes in the same stream as the bus master's data writes, between TLPs, so it never passes data written before it.
-- **Why not the old bridge.** AXI_PCIe_Subsystem `b64e36a`'s `pcie_to_axi_bridge` handles one transaction at a time, on a 32-bit AXI master, with a 32-bit DW stream and no bus master or configuration space. The transaction layer here is new; only its byte-count and Lower Address rules (`low_off`, `high_drop`) were kept, and one of them needed a fix (Findings).
+- **Why not the old bridge.** AXI_PCIe_Subsystem `v1`'s `pcie_to_axi_bridge` handles one transaction at a time, on a 32-bit AXI master, with a 32-bit DW stream and no bus master or configuration space. The transaction layer here is new; only its byte-count and Lower Address rules (`low_off`, `high_drop`) were kept, and one of them needed a fix (Findings).
 
 ## Verification
 
@@ -218,7 +218,7 @@ CI runs 3 seeds of 1,000 operations; they also hit all 172 bins.
 | Whole test | Exit after 156,082 clocks, 0 errors | 195,778 clocks, 9,010 host requests (1.7 MB), 0 errors |
 
 - **Rate.** The host-to-SoC rate is below the block test's 7.07 bytes per clock: in the SoC the host model answers after 10 to 40 `pclk` clocks, in completions of up to 128 bytes, and the transfer is 8 KiB.
-- **Other tests, alone.** hello 712, memtest 293,459, irq 7,906, buserr 4,919, perf 420,009, dma 385,735 and reset 9,770 clocks, the same as at `fbe4b8a` ([08_firmware.md](08_firmware.md)). Two programs changed, both because of HOLD:
+- **Other tests, alone.** hello 712, memtest 293,459, irq 7,906, buserr 4,919, perf 420,009, dma 385,735 and reset 9,770 clocks, the same as at `step-1-8` ([08_firmware.md](08_firmware.md)). Two programs changed, both because of HOLD:
   - power: 10,920 clocks, from 10,915; its power-down and power-up take 1,763 and 1,859 clocks;
   - soc_app: 462,896, from 458,790, with PD_HOST down in 1,756 clocks and up in 1,888.
 - **With `+bg`.** The host traffic is now TLPs through the transaction layer. memtest ran 24,301 host requests (4.66 MB) and soc_app 37,980 (7.30 MB), with 0 errors. During the power test the host waits through the hold, so that run has only 56 requests.
@@ -226,7 +226,7 @@ CI runs 3 seeds of 1,000 operations; they also hit all 172 bins.
 
 ### Synthesis, timing and CDC
 
-`make -C flow` at `4a8e515`, pre-layout as in [09_timing.md](09_timing.md).
+`make -C flow` at `step-2-1`, pre-layout as in [09_timing.md](09_timing.md).
 
 **Area.** 97,796 cells and 1,319,995 µm² of standard cells, SRAM macros not counted: 2.8 times step 1-9's 472,680 µm². By block (`flow/syn/area_by_block.py`, whose total of 1,324,980 µm² also counts the fanout buffers):
 
@@ -245,7 +245,7 @@ CI runs 3 seeds of 1,000 operations; they also hit all 172 bins.
 
 The transaction layer's area is mostly its three 64-beat buffers, which are flops with 64:1 read muxes (Limits).
 
-**Timing at `4a8e515`:**
+**Timing at `step-2-1`:**
 
 | Corner | Setup WNS | Hold WNS | Worst setup |
 | --- | --- | --- | --- |

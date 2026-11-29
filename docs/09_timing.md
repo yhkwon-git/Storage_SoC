@@ -1,6 +1,6 @@
 # Synthesis, timing and CDC
 
-Step 1-9 synthesizes `soc_top` onto Sky130 HD, times it at three corners with multi-clock constraints, and checks every clock-domain crossing in the netlist. Everything here is pre-layout: ideal clocks, no wire parasitics, and SRAM macros as black boxes with assumed timing. RTL and scripts are at commit `7a0d727`, and every number below was measured there.
+Step 1-9 synthesizes `soc_top` onto Sky130 HD, times it at three corners with multi-clock constraints, and checks every clock-domain crossing in the netlist. Everything here is pre-layout: ideal clocks, no wire parasitics, and SRAM macros as black boxes with assumed timing. RTL and scripts are at tag `step-1-9`, and every number below was measured there.
 
 ## Flow
 
@@ -37,7 +37,7 @@ Step 1-9 synthesizes `soc_top` onto Sky130 HD, times it at three corners with mu
 
 ## Results
 
-**Size.** 40,432 cells and 472,680 µm² of standard cells at `7a0d727`, SRAM macros not counted. That includes 76 fanout buffers, 9,842 flops, 32 latches and 2 clock gates.
+**Size.** 40,432 cells and 472,680 µm² of standard cells at `step-1-9`, SRAM macros not counted. That includes 76 fanout buffers, 9,842 flops, 32 latches and 2 clock gates.
 
 | Block | Cells | Area (µm²) | Share |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Step 1-9 synthesizes `soc_top` onto Sky130 HD, times it at three corners with mu
 - **The DMA is the largest block.** Its read and write FIFOs (32 beats each, 4,352 bits) are flops; a register-file macro would remove most of that area.
 - **The TIMER is large for what it does.** Its 64-bit comparator and counter account for its size.
 
-**Timing at `7a0d727`.**
+**Timing at `step-1-9`.**
 
 | Corner | Setup WNS | Setup TNS | Hold WNS | Worst setup by clock |
 | --- | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ Step 1-9 synthesizes `soc_top` onto Sky130 HD, times it at three corners with mu
 
 - **tt.** Every path meets 50 MHz for `clk_sys` and 62.5 MHz for `pclk`. Register to register, the worst slack is +3.99 ns; the +0.290 ns worst path ends at an M3 output port with its assumed 6 ns external budget.
 - **ff.** Setup meets everywhere. Hold misses by up to 23 ps on a few paths into the SRAM macros' input pins, against the macros' assumed 0.2 ns hold. This is the kind of miss hold buffers fix during layout.
-- **ss (1.40 V, −40 °C).** Not met: the docs/01 sign-off rule (setup at ss) fails. The worst path at `7a0d727` arrives at 65.7 ns against 19.75 ns:
+- **ss (1.40 V, −40 °C).** Not met: the docs/01 sign-off rule (setup at ss) fails. The worst path at `step-1-9` arrives at 65.7 ns against 19.75 ns:
   - It starts in Ibex's ID/EX stage, where the load or store address is computed: 20.5 ns in the CPU.
   - It crosses the crossbar's address decode and the round-robin arbiters, where one master's request decides another master's ready: 36.2 ns in the crossbar.
   - It ends in the DMA's AW issue logic and its write-tag FIFO: 7.8 ns in the DMA.
@@ -80,26 +80,26 @@ Step 1-9 synthesizes `soc_top` onto Sky130 HD, times it at three corners with mu
 
 The reported clock count of every firmware test assumes 50 MHz, so timing is closed at tt and the gap at ss is reported here.
 
-**Run to run.** ABC's mapping changes a little between runs: an earlier run of the same RTL gave tt −0.026 ns and ss pclk +0.40 ns. The table is the run at `7a0d727`.
+**Run to run.** ABC's mapping changes a little between runs: an earlier run of the same RTL gave tt −0.026 ns and ss pclk +0.40 ns. The table is the run at `step-1-9`.
 
 ## CDC check
 
 `flow/cdc/check_cdc.py` reads the flattened generic netlist Yosys writes during synthesis. Each flop is put in the domain of the clock port its clock pin traces back to, through the clock gates. The combinational cone of every flop input is traced back to flops, latches, SRAM outputs and ports. An input fed from another domain, or from an asynchronous port, is a crossing, and it must be one of four kinds:
 
-| Kind | Rule | Count at `7a0d727` |
+| Kind | Rule | Count at `step-1-9` |
 | --- | --- | --- |
 | SYNC | First stage of a `cdc_sync_2ff`, fed by a single register with no logic in between | 26 bits |
 | HANDSHAKE | Request or response register of `apb_cdc`, held stable by the handshake | 80 |
 | FIFO | A `cdc_async_fifo` memory word, read after its Gray pointer was synchronized | 400 |
 | CONTROL | PMU `iso_en` or `save`, which change only while PD_HOST's outputs are idle | 560 (528 flop inputs, 32 latch enables) |
 
-At `7a0d727`: 9,842 flops, 32 latches and 4 SRAM macros checked, every crossing one of these kinds, PASS. Asynchronous reset and set pins are not data inputs and are not checked; every reset reaches its flops through a `rst_sync`.
+At `step-1-9`: 9,842 flops, 32 latches and 4 SRAM macros checked, every crossing one of these kinds, PASS. Asynchronous reset and set pins are not data inputs and are not checked; every reset reaches its flops through a `rst_sync`.
 
 **What the check found.** `host_if`'s idle flag was a combinational decode of its 5-bit command counter (`pending == 0`), feeding the PMU's synchronizer. While the counter changes several bits at once, the decode can glitch high. The synchronizer can capture the glitch, and the PMU would then accept a power-down with commands outstanding. Simulation cannot show this, because it has no gate delays. The flag is now a flop, set from the counter's next value, so it changes on the same clock as before. Every SoC firmware test still gives the same clock counts.
 
 ## Since step 1-9
 
-The numbers above are those of `7a0d727`. Step 2-1 (`4a8e515`, [10_transaction_layer.md](10_transaction_layer.md)) changed the flow:
+The numbers above are those of `step-1-9`. Step 2-1 (`step-2-1`, [10_transaction_layer.md](10_transaction_layer.md)) changed the flow:
 - **Constraints.** M3 is internal (the transaction layer); the host link's TLP pins have 4.8 ns (30% of `pclk`) input and output delay against `pclk`.
 - **CDC check.** `PORT_DOMAIN` puts those pins in the `pclk` domain; every other port stays in `clk_sys`.
 - **Fanout buffering.** `buffer_fanout.py` writes an escaped name with brackets in it (from an unpacked array) with its terminating space.

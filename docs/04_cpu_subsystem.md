@@ -1,6 +1,6 @@
 # CPU subsystem and SoC top
 
-Step 1-4 puts a RISC-V core on the crossbar together with the boot ROM, the SRAM, the APB peripherals and firmware, all in `rtl/top/soc_top.sv`. RTL and testbench are at commit `2f1bebc`, the firmware at `3e51bad` (a fix to `memtest`, below), and every result below was measured at `3e51bad`.
+Step 1-4 puts a RISC-V core on the crossbar together with the boot ROM, the SRAM, the APB peripherals and firmware, all in `rtl/top/soc_top.sv`. RTL and testbench are at tag `step-1-4`, the firmware at `step-1-4b` (a fix to `memtest`, below), and every result below was measured at `step-1-4b`.
 
 ## Blocks
 
@@ -85,7 +85,7 @@ flowchart LR
 | INTC, `0x4000_2000` | PENDING `0x000`, ENABLE `0x004`, CLAIM `0x008` (lowest pending and enabled ID, no side effect), SWSET `0x00C` (software-set sources) |
 | TIMER, `0x4000_3000` | MTIME `0x000`/`0x004`, MTIMECMP `0x008`/`0x00C` (reset all ones), CTRL `0x010` (count enable, prescaler) |
 
-Undefined offsets answer PSLVERR. These register blocks were written by hand for this step. Since step 1-5 (`888d3e5`) their register files are generated from SystemRDL with the same map and timing, and the full field list is in [regs/soc_apb.md](regs/soc_apb.md) ([05_csr.md](05_csr.md)).
+Undefined offsets answer PSLVERR. These register blocks were written by hand for this step. Since step 1-5 (`step-1-5`) their register files are generated from SystemRDL with the same map and timing, and the full field list is in [regs/soc_apb.md](regs/soc_apb.md) ([05_csr.md](05_csr.md)).
 
 ## Firmware
 
@@ -101,7 +101,7 @@ Undefined offsets answer PSLVERR. These register blocks were written by hand for
 `dv/tb/tb_soc.sv` loads a firmware image into the ROM and runs `soc_top`.
 - **Console and exit.** The console is printed line by line, and a write to EXIT ends the run.
 - **SVA checkers.** One `axi4_checker` sits on each of the nine crossbar ports.
-- **`+bg`.** M2 and M3 send random bursts of 1 to 16 beats with random IDs into their quarters of the upper SRAM half while the firmware runs. The master models check every response. Unwritten SRAM is treated as unknown: the first read of a word sets its expected value. Since step 1-6 (`2c90ba1`) M2 is the DMA and `+bg` drives M3 only; the `+bg` numbers below are from `3e51bad`, and the current ones are in [06_dma.md](06_dma.md).
+- **`+bg`.** M2 and M3 send random bursts of 1 to 16 beats with random IDs into their quarters of the upper SRAM half while the firmware runs. The master models check every response. Unwritten SRAM is treated as unknown: the first read of a word sets its expected value. Since step 1-6 (`step-1-6`) M2 is the DMA and `+bg` drives M3 only; the `+bg` numbers below are from `step-1-4b`, and the current ones are in [06_dma.md](06_dma.md).
 - **`+apb_check`.** After the firmware ends, M3 tests what the CPU cannot reach with 32-bit accesses: a 64-bit read of ID and VERSION, a write with one word's strobes, SLVERR for a beat that holds a defined and an undefined word, a write to an empty slot, and a two-beat burst over the timer.
 
 ### Results
@@ -144,7 +144,7 @@ Four problems came up, all in the tools, the testbench and the firmware tests; n
 - **The SVA 4 KB check assumed 8-byte beats.** It flagged a correct 4-byte store to `0x1000_7FFC`, the top of the stack. The check now uses `(AxLEN + 1) << AxSIZE`.
 - **The master models assumed unwritten memory holds a known pattern.** That is true of the crossbar testbench's slave models but not of the SRAM, so the background traffic reported thousands of false read mismatches. `learn_unknown` makes the first read of an unwritten word set its expected value.
 - **GCC 15 rejects `fence.i` without Zifencei in `-march`.** Ibex implements it, so the flag now names it.
-- **`memtest`'s misaligned part made no misaligned access.** It computed `base + off * 16`, which is 16-byte aligned for every offset. It passed, and the mistake only showed up while this document was being written. Commit `3e51bad` uses `base + off * 16 + off`; the test now counts the misaligned words itself and fails unless there are 12.
+- **`memtest`'s misaligned part made no misaligned access.** It computed `base + off * 16`, which is 16-byte aligned for every offset. It passed, and the mistake only showed up while this document was being written. Tag `step-1-4b` uses `base + off * 16 + off`; the test now counts the misaligned words itself and fails unless there are 12.
 
 ## Limits
 

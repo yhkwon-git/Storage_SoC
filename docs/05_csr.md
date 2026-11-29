@@ -1,6 +1,6 @@
 # CSRs from SystemRDL
 
-Step 1-5 replaces the hand-written register files of SYS, INTC and TIMER with ones generated from a single SystemRDL source. The same source also produces the firmware header, the UVM register model and the register document. RTL, firmware and tests are at commit `888d3e5`, the mutation script at `7bbaca7`. Every result below was measured on the RTL and tests of `888d3e5`, the mutation results with the script of `7bbaca7`.
+Step 1-5 replaces the hand-written register files of SYS, INTC and TIMER with ones generated from a single SystemRDL source. The same source also produces the firmware header, the UVM register model and the register document. RTL, firmware and tests are at tag `step-1-5`, the mutation script at `step-1-5b`. Every result below was measured on the RTL and tests of `step-1-5`, the mutation results with the script of `step-1-5b`.
 
 ## One source, four outputs
 
@@ -24,7 +24,7 @@ flowchart LR
 | `docs/regs/soc_apb.md` | PeakRDL-markdown 1.0.3 | The register reference: every register and field with offset, access and reset |
 
 - **Generated files are committed.** Lint, simulation and CI need no Python. `flow/rdl/requirements.txt` pins the versions they were generated with (PeakRDL 1.5.0, systemrdl-compiler 1.33.0).
-- **`make -C dv rdl-check`.** `gen.sh --check` regenerates everything into a temporary directory and fails if any committed file differs. At `888d3e5` it reports `[RDL] generated files match soc_apb.rdl`.
+- **`make -C dv rdl-check`.** `gen.sh --check` regenerates everything into a temporary directory and fails if any committed file differs. At `step-1-5` it reports `[RDL] generated files match soc_apb.rdl`.
 - **Hand-edits.** No generated file is edited by hand. A change to the register map is a change to `soc_apb.rdl` followed by `bash flow/rdl/gen.sh`.
 
 ## Register map
@@ -74,7 +74,7 @@ The wrappers in `rtl/periph/` keep the ports they had in step 1-4, so `soc_top` 
 ```
 
 - **Why `offsetof` and not the struct.** The header describes the registers as `__attribute__((packed))` structs. GCC may access a member of a packed struct with byte loads and stores, and INTC and TIMER registers must be read and written as whole 32-bit words. The firmware therefore uses the structs only for offsets, and every access is a single `volatile uint32_t` access through `REG32`.
-- **Same code.** The firmware images built at `888d3e5` are byte-identical to the committed ones (last changed at `3e51bad`). The register addresses did not change, so the compiler produced the same code.
+- **Same code.** The firmware images built at `step-1-5` are byte-identical to the committed ones (last changed at `step-1-4b`). The register addresses did not change, so the compiler produced the same code.
 
 ## Lint
 
@@ -106,7 +106,7 @@ The sequences leave some registers out, each for a reason:
 - **CONSOLE and EXIT** are write-only events that read as 0. They are in the reset test but not in the bit bash; the behavior checks cover them.
 - **PENDING, CLAIM and MTIME** are volatile in the generated model, so the bit bash does not compare their read values.
 
-Result at `888d3e5`:
+Result at `step-1-5`:
 
 | Item | Value |
 | --- | --- |
@@ -132,7 +132,7 @@ The three warnings come from UVM 1.2's resource database, which warns when a res
 
 ### SoC regression
 
-`make -C dv` at `888d3e5` passes: lint, FIFO, register slice, crossbar and the ten firmware runs. Every clock count to exit and every background burst count is the same as at `3e51bad` (docs/04): `hello` 712 and 774, `memtest` 293,459 and 968,821, `irq` 7,906 and 11,592, `buserr` 4,919 and 10,794, `perf` 420,009 and 586,765. The `+apb_check` run, which reaches the registers with 64-bit beats, strobed words and bursts from M3, passes as before.
+`make -C dv` at `step-1-5` passes: lint, FIFO, register slice, crossbar and the ten firmware runs. Every clock count to exit and every background burst count is the same as at `step-1-4b` (docs/04): `hello` 712 and 774, `memtest` 293,459 and 968,821, `irq` 7,906 and 11,592, `buserr` 4,919 and 10,794, `perf` 420,009 and 586,765. The `+apb_check` run, which reaches the registers with 64-bit beats, strobed words and bursts from M3, passes as before.
 
 ## Findings
 
@@ -143,7 +143,7 @@ The three warnings come from UVM 1.2's resource database, which warns when a res
 ## Limits
 
 - The UVM register tests run only locally: the CI image has Verilator but not Vivado. CI runs everything else, including `soc_top` with the generated blocks.
-- At `888d3e5` only SYS, INTC and TIMER were generated. Step 1-6 (`2c90ba1`) added the DMA block and extended the register test ([06_dma.md](06_dma.md)); the PMU (step 1-7) and later blocks follow in `soc_apb.rdl`.
+- At `step-1-5` only SYS, INTC and TIMER were generated. Step 1-6 (`step-1-6`) added the DMA block and extended the register test ([06_dma.md](06_dma.md)); the PMU (step 1-7) and later blocks follow in `soc_apb.rdl`.
 - The SystemRDL source has no CDC or power information. Registers that move to other clock or power domains in step 1-7 get their crossings in the wrappers.
 
 ## How to run

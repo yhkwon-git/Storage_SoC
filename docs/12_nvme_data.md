@@ -1,6 +1,6 @@
 # NVMe data transfers and completions
 
-Step 2-3 completes the NVMe-style controller's I/O path. Firmware moves a command's data between host memory and SRAM with a PRP engine, and posts its completion queue entry, which the hardware fills with the SQ head and the phase tag and follows with the queue's MSI-X vector. PRP list entries and completion entries pass through a small controller buffer on a new crossbar slave port. The firmware's command set (Identify, queue management, Read and Write on a namespace) and its cost per command are step 2-4. RTL, testbenches, firmware and scripts are at commit `569ad05`, and every result below was measured there.
+Step 2-3 completes the NVMe-style controller's I/O path. Firmware moves a command's data between host memory and SRAM with a PRP engine, and posts its completion queue entry, which the hardware fills with the SQ head and the phase tag and follows with the queue's MSI-X vector. PRP list entries and completion entries pass through a small controller buffer on a new crossbar slave port. The firmware's command set (Identify, queue management, Read and Write on a namespace) and its cost per command are step 2-4. RTL, testbenches, firmware and scripts are at tag `step-2-3`, and every result below was measured there.
 
 The PRP and completion queue formats follow the NVM Express Base Specification as far as this document says. Compliance is not claimed.
 
@@ -157,7 +157,7 @@ The first version of the list had a 27th mutant that routed every done to the PR
 
 ### Transaction layer, power and register tests
 
-- **Transaction layer.** `tl_core` did not change; `tb_tl` and `tl-mut` are as at `d3a786e` ([11_nvme_queues.md](11_nvme_queues.md)).
+- **Transaction layer.** `tl_core` did not change; `tb_tl` and `tl-mut` are as at `step-2-2b` ([11_nvme_queues.md](11_nvme_queues.md)).
 - **Power** (`make -C dv power`, `power-x`): PASS; `make -C dv power-mut`: 11 of 11.
 - **Register tests** (`make -C dv ral`, xsim): the reset sequence covers 97 registers and the bit bash 124. XF_CTRL and CQE_CTRL are left out of the bit bash: a write starts a transfer or queues an entry. 64 behavior and decode checks, 0 failures, 12,170 APB transfers, UVM_ERROR 0, 11 UVM resource-name warnings as before. `make -C dv ral-mut`: 4 of 4.
 
@@ -180,18 +180,18 @@ The first version of the list had a 27th mutant that routed every done to the PR
 | Whole test | Exit after 140,244 clocks, 0 errors | 205,188 clocks, 9,124 host requests (1.76 MB), 0 errors |
 
 - **Where the clocks go.** The four transfers take 2,705 of the 136,410 clocks. Nearly all the rest is the test firmware comparing the 9 KiB it was sent with the host's pattern, byte by byte on the CPU. Step 2-4 measures the cost of firmware per command.
-- **Other tests.** hello 712, memtest 293,459, irq 7,906, buserr 4,919, perf 420,009, dma 385,735, power 10,920, reset 9,770, host 156,072 and soc_app 462,896 clocks alone, all as at `d3a786e`. With `+bg`, memtest ran 24,301 host requests and soc_app 37,980, as before.
+- **Other tests.** hello 712, memtest 293,459, irq 7,906, buserr 4,919, perf 420,009, dma 385,735, power 10,920, reset 9,770, host 156,072 and soc_app 462,896 clocks alone, all as at `step-2-2b`. With `+bg`, memtest ran 24,301 host requests and soc_app 37,980, as before.
 - **APB check** (`+apb_check`): unchanged and 0 errors; it reads the new VERSION, `0x0002_0003`.
 
 ### Synthesis, timing and CDC
 
-`make -C flow` at `569ad05`, pre-layout as in [09_timing.md](09_timing.md).
+`make -C flow` at `step-2-3`, pre-layout as in [09_timing.md](09_timing.md).
 
-**Area.** 115,766 cells and 1,504,900 µm² of standard cells, SRAM macros not counted: 117,006 µm² (8.4%) more than at `d3a786e`. By block (`flow/syn/area_by_block.py`, total 1,510,170 µm² with the fanout buffers; the NVMe split is by instance name and approximate):
+**Area.** 115,766 cells and 1,504,900 µm² of standard cells, SRAM macros not counted: 117,006 µm² (8.4%) more than at `step-2-2b`. By block (`flow/syn/area_by_block.py`, total 1,510,170 µm² with the fanout buffers; the NVMe split is by instance name and approximate):
 
 | Block | Area (µm²) | Share |
 | --- | --- | --- |
-| NVMe controller, in all | 152,870 | 10.1% (50,311 at `d3a786e`) |
+| NVMe controller, in all | 152,870 | 10.1% (50,311 at `step-2-2b`) |
 | of it: buffer (16 words of flops) | 36,107 | 2.4% |
 | of it: PRP engine | 23,120 | 1.5% |
 | of it: completion poster | 9,138 | 0.6% |

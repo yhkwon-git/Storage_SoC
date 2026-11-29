@@ -8,7 +8,7 @@ Step 3-1 builds the two NAND channels of the storage path. Each drives one NAND 
 
 On the `clk_sys` side, a command queue, a completion queue and a data mover connect the sequencer to an 8 KiB page buffer on the crossbar, where the CPU and the DMA put and take the data. The channels replace the plain memories that stood at S3 and S4 since step 1-4, at the same addresses.
 
-A NAND model in the testbenches answers the commands and checks every interface rule in nanoseconds. RTL, testbenches, firmware and scripts are at commit `f67f5d6`, and every result below was measured there. The interface follows the general structure of the publicly available ONFI specification; compliance is not claimed.
+A NAND model in the testbenches answers the commands and checks every interface rule in nanoseconds. RTL, testbenches, firmware and scripts are at tag `step-3-1`, and every result below was measured there. The interface follows the general structure of the publicly available ONFI specification; compliance is not claimed.
 
 ## Blocks
 
@@ -149,7 +149,7 @@ Back-to-back data cycles take tWP + tWH clocks (tRP + tREH), so the fastest sett
 
 ## Results
 
-`make -C dv nand`, `make -C dv nand-mut`, `make -C dv soc`, `make -C dv ral`, `make -C dv ral-mut` and `make -C flow`, all at `f67f5d6`.
+`make -C dv nand`, `make -C dv nand-mut`, `make -C dv soc`, `make -C dv ral`, `make -C dv ral-mut` and `make -C flow`, all at `step-3-1`.
 
 ### `tb_nand`
 
@@ -183,7 +183,7 @@ Back-to-back data cycles take tWP + tWH clocks (tRP + tREH), so the fastest sett
   - the spare area read by CHANGE READ COLUMN;
   - both channels at once, with the done interrupts seen pending until the completions are taken;
   - a program refused under write protect.
-- **Every earlier firmware test exits after the same number of clocks as at `c5e2b96`.** That includes `dma`, which copies through both page buffers (385,735 clocks), and `buserr`, which now finds its empty slot at `0x4000_9000`. `nvme_rand` is unchanged, with 81 of 81 bins.
+- **Every earlier firmware test exits after the same number of clocks as at `step-2-5`.** That includes `dma`, which copies through both page buffers (385,735 clocks), and `buserr`, which now finds its empty slot at `0x4000_9000`. `nvme_rand` is unchanged, with 81 of 81 bins.
 
 ### Register tests (xsim)
 
@@ -195,7 +195,7 @@ Back-to-back data cycles take tWP + tWH clocks (tRP + tREH), so the fastest sett
 
 `make -C flow`, pre-layout as in [09_timing.md](09_timing.md).
 
-**Area.** 127,053 cells and 1,685,007 µm² of standard cells, SRAM macros not counted: 176,959 µm² (11.7%) more than at `c5e2b96`. Two `sram_1024x64` macros now hold the page buffers, where two `sram_512x64` macros stood.
+**Area.** 127,053 cells and 1,685,007 µm² of standard cells, SRAM macros not counted: 176,959 µm² (11.7%) more than at `step-2-5`. Two `sram_1024x64` macros now hold the page buffers, where two `sram_512x64` macros stood.
 
 | Block | Area (µm²) | Share |
 | --- | ---: | ---: |
@@ -204,7 +204,7 @@ Back-to-back data cycles take tWP + tWH clocks (tRP + tREH), so the fastest sett
 | NAND0 and NAND1 bus sequencers | 8,967 + 8,691 | 1.0% |
 | NAND0 and NAND1 page buffer ports (macros not counted) | 4,257 + 3,870 | 0.5% |
 | NAND channels in all, reset synchronizers included | 174,290 | 10.3% |
-| Memory controllers (ROM and SRAM; 29,512 at `c5e2b96` with the two old page-buffer memories) | 22,632 | 1.3% |
+| Memory controllers (ROM and SRAM; 29,512 at `step-2-5` with the two old page-buffer memories) | 22,632 | 1.3% |
 
 **Timing:**
 
@@ -217,7 +217,7 @@ Back-to-back data cycles take tWP + tWH clocks (tRP + tREH), so the fastest sett
 `clk_nand` meets 50 MHz at every corner, ss included, with the NAND pins budgeted at 30% of the period on each side. The CPU's worst path at ss moved from −49.8 to −52.1 ns with no change in the CPU, as Yosys and ABC map the flattened design as a whole.
 
 **CDC check.** 38,333 flops, 32 latches and 4 SRAM macros. The crossings: 119 synchronizer bits, 80 handshake registers, 10,237 FIFO words and 2,725 PMU controls; PASS.
-- **Synchronizer bits:** 49 at `c5e2b96`. Each channel adds 35: R/B# into both domains, the write enable, and the Gray pointers of its four FIFOs.
+- **Synchronizer bits:** 49 at `step-2-5`. Each channel adds 35: R/B# into both domains, the write enable, and the Gray pointers of its four FIFOs.
 - **Rule changes:** the check now knows the NAND pins (DQ inputs on `clk_nand`, R/B# asynchronous) and the channels' FIFOs.
 
 ## Found on the way

@@ -1,10 +1,10 @@
 # NVMe registers and queues
 
-Step 2-2 builds the NVMe-style controller's register interface and its submission side. The host enables the controller, rings doorbells, and the controller fetches its commands from host memory into SRAM, round robin across the admin queue and four I/O queues. Firmware takes the fetched commands from a FIFO, handles the admin commands that create I/O queues, and returns each command buffer slot. Completion queue entries, PRP data transfers and per-queue MSI-X come in step 2-3. The step's RTL, firmware and scripts are in commit `883242d`, and `d3a786e` makes the block testbench's directed tests cover every bin (Findings). Every result below was measured at `d3a786e`, whose RTL is that of `883242d`.
+Step 2-2 builds the NVMe-style controller's register interface and its submission side. The host enables the controller, rings doorbells, and the controller fetches its commands from host memory into SRAM, round robin across the admin queue and four I/O queues. Firmware takes the fetched commands from a FIFO, handles the admin commands that create I/O queues, and returns each command buffer slot. Completion queue entries, PRP data transfers and per-queue MSI-X come in step 2-3. The step's RTL, firmware and scripts are in tag `step-2-2`, and `step-2-2b` makes the block testbench's directed tests cover every bin (Findings). Every result below was measured at `step-2-2b`, whose RTL is that of `step-2-2`.
 
 The registers and queues follow the NVM Express Base Specification's layout as far as this document says. Compliance is not claimed.
 
-> **Changed in step 2-3** ([12_nvme_data.md](12_nvme_data.md)): the fetch engine shares the controller's bus-master port with a PRP engine and a completion entry poster, round robin; the completion queue registers, CQ head doorbells and CQ_PTR tails and phases are in use; a controller reset or shutdown also waits for a data transfer or an entry write in flight; the crossbar has a sixth slave for the controller's buffer; SYS VERSION is `0x0002_0003`. The rest of this document describes step 2-2 as measured at `d3a786e`.
+> **Changed in step 2-3** ([12_nvme_data.md](12_nvme_data.md)): the fetch engine shares the controller's bus-master port with a PRP engine and a completion entry poster, round robin; the completion queue registers, CQ head doorbells and CQ_PTR tails and phases are in use; a controller reset or shutdown also waits for a data transfer or an entry write in flight; the crossbar has a sixth slave for the controller's buffer; SYS VERSION is `0x0002_0003`. The rest of this document describes step 2-2 as measured at `step-2-2b`.
 
 > **Changed in step 2-5** ([14_nvme_host_verification.md](14_nvme_host_verification.md)): CMD and STATUS carry an epoch that counts controller resets, and SLOT_FREE, the transfer start, the completion post and the I/O queue enables take it back from firmware; one carrying another epoch does nothing. The command FIFO now empties in the clock the reset completes, together with the slots.
 
@@ -191,19 +191,19 @@ A new firmware test, `fw/tests/nvme.c`, receives NVMe commands from the host mod
 | At the shutdown | 2 admin and 12 I/O commands, 14 fetches, 0 bad, STATUS 16 free slots, SHST complete | Same |
 | Whole test | Exit after 4,891 clocks, 0 errors | 7,524 clocks, 297 host requests (59 KB), 0 errors |
 
-- **Other tests.** hello 712, memtest 293,459, irq 7,906, buserr 4,919, perf 420,009, dma 385,735, power 10,920, reset 9,770 and soc_app 462,896 clocks alone, all as at `4a8e515`. With `+bg`, memtest ran 24,301 host requests and soc_app 37,980, as before.
-- **host test.** The four bus-master transfers take 1,437, 1,190, 227 and 179 clocks, against 1,444, 1,188, 230 and 177 at `4a8e515`. A HOST-register START now goes through the requester arbiter, which shifts the timing, so the host model's random latencies fall differently. The whole test exits after 156,072 clocks (156,082 before).
+- **Other tests.** hello 712, memtest 293,459, irq 7,906, buserr 4,919, perf 420,009, dma 385,735, power 10,920, reset 9,770 and soc_app 462,896 clocks alone, all as at `step-2-1`. With `+bg`, memtest ran 24,301 host requests and soc_app 37,980, as before.
+- **host test.** The four bus-master transfers take 1,437, 1,190, 227 and 179 clocks, against 1,444, 1,188, 230 and 177 at `step-2-1`. A HOST-register START now goes through the requester arbiter, which shifts the timing, so the host model's random latencies fall differently. The whole test exits after 156,072 clocks (156,082 before).
 
 ### Synthesis, timing and CDC
 
-`make -C flow` at `d3a786e`, pre-layout as in [09_timing.md](09_timing.md).
+`make -C flow` at `step-2-2b`, pre-layout as in [09_timing.md](09_timing.md).
 
-**Area.** 104,160 cells and 1,387,894 µm² of standard cells, SRAM macros not counted: 67,899 µm² (5.1%) more than at `4a8e515`. By block (`flow/syn/area_by_block.py`, total 1,392,863 µm² with the fanout buffers):
+**Area.** 104,160 cells and 1,387,894 µm² of standard cells, SRAM macros not counted: 67,899 µm² (5.1%) more than at `step-2-1`. By block (`flow/syn/area_by_block.py`, total 1,392,863 µm² with the fanout buffers):
 
 | Block | Area (µm²) | Share |
 | --- | --- | --- |
 | NVMe controller (registers, queues, fetch engine) | 50,311 | 3.6% |
-| Transaction layer's dispatcher, arbiter and slices (with the register port and requester arbiter) | 137,132 | 9.8% (134,016 at `4a8e515`) |
+| Transaction layer's dispatcher, arbiter and slices (with the register port and requester arbiter) | 137,132 | 9.8% (134,016 at `step-2-1`) |
 | Rest of the transaction layer | 678,317 | 48.7% |
 | DMA | 199,046 | 14.3% |
 | CPU | 119,193 | 8.6% |
@@ -220,14 +220,14 @@ A new firmware test, `fw/tests/nvme.c`, receives NVMe commands from the host mod
 - **The NVMe controller's worst path** runs from the controller's state through the round-robin choice, then a 62-bit add of the queue base and the head offset into the fetch address. The area-oriented mapping makes the add a ripple chain. At ss it misses by 29.7 ns, inside the ss envelope that P5 5-1 deals with.
 - **ss** is not met, as before (docs/09).
 
-**CDC check.** 31,622 flops, 32 latches and 4 SRAM macros; the crossings are the same 49 synchronizer bits, 80 handshake registers, 8,927 FIFO words and 2,725 PMU controls as at `4a8e515`, since the controller is all on `clk_sys`. PASS.
+**CDC check.** 31,622 flops, 32 latches and 4 SRAM macros; the crossings are the same 49 synchronizer bits, 80 handshake registers, 8,927 FIFO words and 2,725 PMU controls as at `step-2-1`, since the controller is all on `clk_sys`. PASS.
 
 ## Findings
 
 - **A 16-slot APB bridge would have selected nothing.** `axi2apb` checked a slot number against `4'(NSLOT)`. At NSLOT 16 that is 0, so every APB access would have failed. Lint caught it as a constant comparison when NVME moved the bridge to 16 slots; the range check is now left out at 16 slots.
-- **The power mutation check had been counting build failures as catches.** At `4a8e515`, `run_power.sh` started taking the transaction layer and the register slice from the mutant's RTL copy, but `dv/mutate_power.sh` did not copy those directories. Every mutant then failed to build, and the script counted that as caught, so the "11 of 11" in [10_transaction_layer.md](10_transaction_layer.md) was not a real result. The script now copies every directory the power testbench builds from, and stops when a mutant does not build. After the fix, all 11 mutants are caught by the testbench's own checks.
+- **The power mutation check had been counting build failures as catches.** At `step-2-1`, `run_power.sh` started taking the transaction layer and the register slice from the mutant's RTL copy, but `dv/mutate_power.sh` did not copy those directories. Every mutant then failed to build, and the script counted that as caught, so the "11 of 11" in [10_transaction_layer.md](10_transaction_layer.md) was not a real result. The script now copies every directory the power testbench builds from, and stops when a mutant does not build. After the fix, all 11 mutants are caught by the testbench's own checks.
 - **A shutdown notification with the controller off started a shutdown.** Found while writing `regs`, which writes every CC bit with EN clear. SHN now acts only while the controller is on, and a controller reset clears SHST.
-- **Testbench issues on the way:** the firmware model gave up after 30 empty polls, less than one fetch at the host model's latency; a CQ_CFG field was packed one bit off; and the random test's resets were too rare in short runs to catch reset bugs, so the `reset` test was added. CI's first run at `883242d` failed on coverage: with its 3 seeds of 1,000 commands, no random reset met a SLOT_FREE, so one bin stayed empty. The `reset` and `shutdown` tests now hold the fetch in flight with a slow host, and `fetch` wraps the I/O queues, so the directed tests hit every bin on their own.
+- **Testbench issues on the way:** the firmware model gave up after 30 empty polls, less than one fetch at the host model's latency; a CQ_CFG field was packed one bit off; and the random test's resets were too rare in short runs to catch reset bugs, so the `reset` test was added. CI's first run at `step-2-2` failed on coverage: with its 3 seeds of 1,000 commands, no random reset met a SLOT_FREE, so one bin stayed empty. The `reset` and `shutdown` tests now hold the fetch in flight with a slow host, and `fetch` wraps the I/O queues, so the directed tests hit every bin on their own.
 
 ## Limits
 

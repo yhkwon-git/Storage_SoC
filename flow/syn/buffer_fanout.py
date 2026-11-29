@@ -11,7 +11,7 @@ its own limit; stages are added until the driver's load fits.
 Not touched: nets that reach a clock pin (CLK, the clocks are ideal before
 layout) and nets that reach an asynchronous reset or set pin (reset trees
 are left to layout; flow/sta/sta.tcl does not time them). The same idea as
-AXI_PCIe_Subsystem's asic/buffer_fanout.py (commit b64e36a); this version
+AXI_PCIe_Subsystem's asic/buffer_fanout.py (tag v1); this version
 builds trees of any depth and skips clock and reset nets.
 
 Usage: python3 flow/syn/buffer_fanout.py <netlist.v> <liberty.lib>

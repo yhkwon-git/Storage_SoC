@@ -19,7 +19,7 @@
 // valid flops are reset; payload flops are not, and since step 2-1 they are
 // in a process without reset (below).
 //
-// Origin: AXI_PCIe_Subsystem commit b64e36a, rtl/axi_register_slice.sv, module
+// Origin: AXI_PCIe_Subsystem tag v1, rtl/axi_register_slice.sv, module
 // axi_channel_reg_slice. Logic and monitors unchanged, payload registers moved
 // to their own process in step 2-1; this header rewritten.
 // -----------------------------------------------------------------------------

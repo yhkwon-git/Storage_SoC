@@ -2,7 +2,7 @@
 
 This document fixes the decisions that every later step builds on: clocks, resets, power domains, the interconnect, the address and interrupt maps, boot, timing targets and the phase-1 verification plan. A step that changes one of these decisions changes this document in the same commit.
 
-Status: written in step 1-1; numbers are targets until a measurement replaces them with a commit. Sections 2 to 4 (clocks, resets, power domains) are implemented as of step 1-7 (`ca320d4`, [07_clock_reset_power.md](07_clock_reset_power.md)), with two differences listed there: the host FIFOs sit whole in PD_CORE, and the PHY PLL is outside PD_HOST on its own supply. PD_HOST holds a placeholder for its phase-2 logic. Step 2-1 adds the transaction layer (`4a8e515`, [10_transaction_layer.md](10_transaction_layer.md)); sections 1, 5, 6 and 7 below note where it differs from this plan.
+Status: written in step 1-1; numbers are targets until a measurement replaces them with a commit. Sections 2 to 4 (clocks, resets, power domains) are implemented as of step 1-7 (`step-1-7`, [07_clock_reset_power.md](07_clock_reset_power.md)), with two differences listed there: the host FIFOs sit whole in PD_CORE, and the PHY PLL is outside PD_HOST on its own supply. PD_HOST holds a placeholder for its phase-2 logic. Step 2-1 adds the transaction layer (`step-2-1`, [10_transaction_layer.md](10_transaction_layer.md)); sections 1, 5, 6 and 7 below note where it differs from this plan.
 
 ## 1. Top level
 
@@ -189,7 +189,7 @@ The crossbar is sparse: only the paths below exist, and an address that maps to 
 | Exclusive access, QoS, cache attributes | Not supported or passed through unused: `AxLOCK` = 0, `AxQOS` and `AxCACHE` carried but ignored |
 | Errors | DECERR from the default slave; SLVERR from ROM writes and APB `PSLVERR` |
 
-The ID-ordering rule is the usual deadlock-free choice for a crossbar without reorder buffers. Its cost (a stall when one ID switches slaves) is measured in [03_axi_crossbar.md](03_axi_crossbar.md): 47 clocks behind a 40-clock read in the directed test, and 10.7 clocks per write and 5.1 per read under random IDs and targets (commit 76fd272).
+The ID-ordering rule is the usual deadlock-free choice for a crossbar without reorder buffers. Its cost (a stall when one ID switches slaves) is measured in [03_axi_crossbar.md](03_axi_crossbar.md): 47 clocks behind a 40-clock read in the directed test, and 10.7 clocks per write and 5.1 per read under random IDs and targets (tag step-1-3).
 
 ## 6. Address map
 

@@ -6,7 +6,7 @@ Step 1-8 puts a driver layer under the firmware and runs the phase-1 flow as one
 - the CPU and the DMA alone and together;
 - a PD_HOST power cycle.
 
-The single-purpose tests of steps 1-4 to 1-7 stay as they were; their images are unchanged. Firmware, drivers and scripts are at commit `fbe4b8a`, and every result below was measured there.
+The single-purpose tests of steps 1-4 to 1-7 stay as they were; their images are unchanged. Firmware, drivers and scripts are at tag `step-1-8`, and every result below was measured there.
 
 ## Layout
 
@@ -65,7 +65,7 @@ Size: 3,492 bytes of code and read-only data in the boot ROM, 0 bytes of initial
 - **With background traffic.** M3 also loads the SRAM, so doing both at once is 1,033 clocks slower than one after the other. That is why `soc_app` reports this timing but does not check it.
 - **Cost of the CRC.** About 15 clocks per byte. Each byte needs two loads from SRAM, the data byte and the table word, and each is a single 32-bit AXI transfer through the crossbar. Code runs from ROM, so instruction fetches do not compete for the SRAM.
 
-### All SoC firmware at `fbe4b8a`
+### All SoC firmware at `step-1-8`
 
 | Program | Alone | With `+bg` |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Size: 3,492 bytes of code and read-only data in the boot ROM, 0 bytes of initial
 | `reset` | 9,770 | (alone only: its chip reset would abandon M3's bursts) |
 | `soc_app` | 458,790 | 1,082,382 |
 
-The earlier programs' images and clock counts are the same as at `ca320d4`.
+The earlier programs' images and clock counts are the same as at `step-1-7`.
 
 ## Findings
 

@@ -1,6 +1,6 @@
 # NVMe firmware and its cost
 
-Step 2-4 gives the NVMe front-end its firmware. The hardware of steps 2-2 and 2-3 fetches commands, moves data by PRP and writes completion entries; the firmware decides what each command does. It answers the admin commands a host driver sends at bring-up, serves Read, Write and Flush on a namespace in SRAM, and gives every other command the status the specification gives it. The step then measures what that division of work costs: firmware clocks per command, queue-depth-1 latency, and IOPS at queue depths 1 to 16. Firmware, testbench and scripts are at commit `491d727`, and every result below was measured there. The RTL did not change in this step.
+Step 2-4 gives the NVMe front-end its firmware. The hardware of steps 2-2 and 2-3 fetches commands, moves data by PRP and writes completion entries; the firmware decides what each command does. It answers the admin commands a host driver sends at bring-up, serves Read, Write and Flush on a namespace in SRAM, and gives every other command the status the specification gives it. The step then measures what that division of work costs: firmware clocks per command, queue-depth-1 latency, and IOPS at queue depths 1 to 16. Firmware, testbench and scripts are at tag `step-2-4`, and every result below was measured there. The RTL did not change in this step.
 
 ## Firmware
 

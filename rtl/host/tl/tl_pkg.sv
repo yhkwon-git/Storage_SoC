@@ -81,7 +81,7 @@ package tl_pkg;
   endfunction
 
   // Byte offset of the first enabled byte, and bytes dropped after the last
-  // enabled one (from the old bridge, AXI_PCIe_Subsystem b64e36a). With no
+  // enabled one (from the old bridge, AXI_PCIe_Subsystem v1). With no
   // byte enabled (a zero-length read) the offset is 0, as Lower Address
   // bits 1:0 must be.
   function automatic logic [1:0] low_off(input logic [3:0] be);

@@ -1,6 +1,6 @@
 # NVMe on NAND
 
-Step 3-4 puts the NVMe namespace on NAND. `ssd_app`, the NVMe firmware of step 2-4 built with a NAND backend, serves Read and Write through a flash translation layer. The layer keeps logical pages on both NAND channels, through the BCH path of step 3-3. The RTL does not change in this step. The host side is the NVMe host driver model of step 2-5, unchanged in what it checks. Firmware, testbench and scripts are at commit `a4d455b`, and every result below was measured there.
+Step 3-4 puts the NVMe namespace on NAND. `ssd_app`, the NVMe firmware of step 2-4 built with a NAND backend, serves Read and Write through a flash translation layer. The layer keeps logical pages on both NAND channels, through the BCH path of step 3-3. The RTL does not change in this step. The host side is the NVMe host driver model of step 2-5, unchanged in what it checks. Firmware, testbench and scripts are at tag `step-3-4`, and every result below was measured there.
 
 ## The data path
 
@@ -54,7 +54,7 @@ The data moves between SRAM and the page buffers by DMA, 4 KiB at a time; the ch
 
 ## Results
 
-`make -C dv soc` at `a4d455b`.
+`make -C dv soc` at `step-3-4`.
 
 - **`nvme_rand` on `ssd_app`** passes alone and with background traffic, in 11,715,604 and 22,372,211 clocks. Alone:
   - the host issued 863 commands: 323 Read, 312 Write, 85 Flush, 78 admin. 779 completed, 65 of them with the error statuses the host meant to provoke, and 84 were abandoned by 5 controller resets;
@@ -76,7 +76,7 @@ The data moves between SRAM and the page buffers by DMA, 4 KiB at a time; the ch
   - In the firmware's own count, a logical page takes 10,102 clocks to read and 10,655 to write. Most of it is the bus: 4,233 bytes at 40 ns each, 8,466 clocks.
   - On the SRAM namespace of step 2-4 ([13_nvme_firmware.md](13_nvme_firmware.md)), a 4 KiB read takes 1,400 clocks and 4 KiB reads one at a time reach 35,709 IOPS: NAND is about eight times slower.
   - Four commands outstanding are no faster than one, since the firmware runs one NAND operation at a time.
-- **Every earlier firmware run is unchanged.** The 33 runs of `make -C dv soc` before this step exit after the same number of clocks, with the same host traffic, as at `2c9bc8b`. `nvme_rand` on `nvme_app` is among them, still hitting 81 of 81 bins.
+- **Every earlier firmware run is unchanged.** The 33 runs of `make -C dv soc` before this step exit after the same number of clocks, with the same host traffic, as at `step-3-3`. `nvme_rand` on `nvme_app` is among them, still hitting 81 of 81 bins.
 
 ## Limits
 

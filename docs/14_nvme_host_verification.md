@@ -5,7 +5,7 @@ Step 2-5 verifies the NVMe front-end as a host driver uses it: queues created an
 - assertions on the controller's queue state, bound into both NVMe testbenches;
 - covergroups that every regression must fill.
 
-Writing the reset cases showed that the controller could not handle a reset while firmware held commands, so the step also adds epochs to the controller (below). RTL, firmware, testbenches and scripts are at commit `c5e2b96`, and every result below was measured there.
+Writing the reset cases showed that the controller could not handle a reset while firmware held commands, so the step also adds epochs to the controller (below). RTL, firmware, testbenches and scripts are at tag `step-2-5`, and every result below was measured there.
 
 ## Why the controller needed epochs
 
@@ -100,7 +100,7 @@ The rules across clocks are checked at each clock edge against values kept from 
 
 ## Results
 
-`make -C dv nvme`, `make -C dv nvme-mut`, `make -C dv soc`, `make -C dv ral` and `make -C flow`, all at `c5e2b96`.
+`make -C dv nvme`, `make -C dv nvme-mut`, `make -C dv soc`, `make -C dv ral` and `make -C flow`, all at `step-2-5`.
 
 ### `nvme_rand` against the firmware
 
@@ -120,9 +120,9 @@ The commands not counted as Read, Write, Flush or admin are the ones that must f
 
 The firmware saw a command was stale only when its start came back with cause 11. The discarded posts were for commands it could not tell were stale, such as a Flush, or a transfer that the reset had ended with cause 10.
 
-**Step 2-4's workload at this commit** (`nvme_app`, alone), against `491d727`:
+**Step 2-4's workload at this commit** (`nvme_app`, alone), against `step-2-4`:
 
-| | `491d727` | `c5e2b96` |
+| | `step-2-4` | `step-2-5` |
 | --- | ---: | ---: |
 | 4 KiB read latency at QD1 (clocks) | 1,400 | 1,419 |
 | 4 KiB reads at QD16 (IOPS) | 48,045 | 46,990 |
@@ -138,9 +138,9 @@ The epochs cost the firmware about 32 clocks per command: 507 clocks per 512-byt
   - The random I/O test (300 commands a seed): 2,281 completion entries checked (2,170 good, 111 with the error status the command called for), 13.3 MB moved to the host and 12.6 MB from it, 30 controller resets.
 - **Covergroups:** 101 of 101 bins.
 - **RTL coverage of `rtl/host/nvme/`:** line 97 of 108, branch 168 of 174, toggle 54.0%.
-- **Throughput (`perf`), within 0.3% of `569ad05`:**
+- **Throughput (`perf`), within 0.3% of `step-2-3`:**
   - 40.1 clocks per command fetched;
-  - PRP transfers of 4 KiB in 615 clocks from SRAM to the host (615 at `569ad05`) and 712 the other way (714);
+  - PRP transfers of 4 KiB in 615 clocks from SRAM to the host (615 at `step-2-3`) and 712 the other way (714);
   - 128 KiB in 19,839 and 23,346 clocks (19,836 and 23,291);
   - an entry in host memory 17 clocks after its post.
 - **Mutation check** (`make -C dv nvme-mut`): 33 of 33 caught, step 2-3's 27 and 6 new ones for the epochs.
@@ -159,9 +159,9 @@ On xsim, with the regenerated model:
 
 `make -C flow`, pre-layout as in [09_timing.md](09_timing.md).
 
-**Area.** 115,783 cells and 1,508,048 µm² of standard cells, SRAM macros not counted. That is 3,148 µm² (0.2%) more than at `569ad05`.
+**Area.** 115,783 cells and 1,508,048 µm² of standard cells, SRAM macros not counted. That is 3,148 µm² (0.2%) more than at `step-2-3`.
 
-| NVMe controller block | Area (µm²) | `569ad05` |
+| NVMe controller block | Area (µm²) | `step-2-3` |
 | --- | ---: | ---: |
 | Buffer (16 words of flops) | 35,990 | 36,107 |
 | PRP engine | 22,570 | 23,120 |
